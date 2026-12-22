@@ -1,205 +1,263 @@
-import { useRef, useState } from 'react'
-import { Upload, Mic, Send, Film, Sparkles, Plus } from 'lucide-react'
-import { useEditorStore } from '@/store/useEditorStore'
-import { useAiStore, type ChatMessage } from '@/store/useAiStore'
-import { sendAiMessage } from '@/lib/ai'
-import { cn } from '@/lib/utils'
-import { kindOf, getMediaDuration } from '@/lib/media'
+import { ArrowRight, Play, Sparkles } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { HoverVideo } from '@/components/ui/HoverVideo'
+import { useLaunchDraft } from '@/lib/registryLaunch'
+import { PEXELS_VIDEOS } from '@/lib/mediaAssets'
+import { uid } from '@/lib/utils'
+import type { Composition, Layer } from '@/engine/types'
 
-const quickActions = [
-  { label: 'Auto-edit my footage', highlight: true },
-  { label: 'Create launch video' },
-  { label: 'Reverse a video' },
-  { label: 'Edit by script' },
-]
+type StylePack = {
+  id: string
+  name: string
+  subtitle: string
+  tag: string
+  src: string
+  accent: string
+  caption: string
+}
 
-const carousels = [
+const STYLE_PACKS: StylePack[] = [
   {
-    id: 'autoredit',
-    title: 'AutoEdit',
-    items: ['AutoEdit · clip trending', 'AutoEdit · sound viral', 'AutoEdit · template pack'],
+    id: 'hormozi-bold',
+    name: 'GROWTH / Hormozi Bold',
+    subtitle: 'Neon yellow captions, high-energy cuts',
+    tag: 'GROWTH',
+    src: PEXELS_VIDEOS.creatorTalking,
+    accent: '#facc15',
+    caption: 'STOP SCROLLING',
   },
   {
-    id: 'trending',
-    title: 'Trending',
-    items: ['Trending · 1.2M views', 'Trending · new trend', 'Trending · viral sound'],
+    id: 'finance-0-10k',
+    name: '$0 to $10K Finance',
+    subtitle: 'Cash counter, green graphics, split screen',
+    tag: 'FINANCE',
+    src: PEXELS_VIDEOS.financeDesk,
+    accent: '#22c55e',
+    caption: '$0 → $10,000',
+  },
+  {
+    id: 'vox-documentary',
+    name: 'VOX Documentary',
+    subtitle: 'Paper tear, kinetic maps, archival zoom',
+    tag: 'DOCUMENTARY',
+    src: PEXELS_VIDEOS.documentary,
+    accent: '#f59e0b',
+    caption: 'THE REAL STORY',
+  },
+  {
+    id: 'cinematic-vlog',
+    name: 'Cinematic Vlog',
+    subtitle: 'Film grain, letterbox, ambient LUT',
+    tag: 'CINEMATIC',
+    src: PEXELS_VIDEOS.cinematic,
+    accent: '#e5e7eb',
+    caption: 'a day in the life',
+  },
+  {
+    id: 'saas-launch-fast',
+    name: 'SaaS Launch Fast',
+    subtitle: 'Browser frames, cursor clicks, 3D device tilt',
+    tag: 'SAAS',
+    src: PEXELS_VIDEOS.laptopWork,
+    accent: '#a78bfa',
+    caption: 'Launch. Ship. Grow.',
   },
 ]
+
+function makeStylePackDraft(pack: StylePack): Composition {
+  const layers: Layer[] = [
+    {
+      id: uid('vid'),
+      type: 'video',
+      name: `${pack.name} footage`,
+      track: 'video',
+      src: pack.src,
+      start: 0,
+      duration: 10,
+      trimStart: 0,
+      trimEnd: 0,
+      transform: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 },
+      volume: 1,
+      muted: false,
+      playbackRate: 1,
+      fit: 'cover',
+      transitionIn: { id: uid('tr'), type: 'cross-dissolve', duration: 0.6 },
+    },
+    {
+      id: uid('txt'),
+      type: 'text',
+      name: 'Hook caption',
+      track: 'text',
+      text: pack.caption,
+      start: 0.2,
+      duration: 4,
+      trimStart: 0,
+      trimEnd: 0,
+      transform: { x: 0, y: 220, scale: 1, rotation: 0, opacity: 1 },
+      fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+      fontSize: 72,
+      fontWeight: 900,
+      color: pack.accent,
+      background: 'rgba(0,0,0,0.35)',
+      align: 'center',
+      lineHeight: 1.05,
+      letterSpacing: -1,
+      padding: 18,
+    },
+    {
+      id: uid('txt'),
+      type: 'text',
+      name: 'Style pack label',
+      track: 'text',
+      text: pack.name,
+      start: 0.5,
+      duration: 6,
+      trimStart: 0,
+      trimEnd: 0,
+      transform: { x: 0, y: -280, scale: 1, rotation: 0, opacity: 1 },
+      fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+      fontSize: 28,
+      fontWeight: 700,
+      color: '#ffffff',
+      background: 'transparent',
+      align: 'center',
+      lineHeight: 1.2,
+      letterSpacing: 2,
+      padding: 8,
+    },
+  ]
+  return {
+    id: uid('comp'),
+    name: pack.name,
+    width: 1280,
+    height: 720,
+    fps: 30,
+    duration: 10,
+    background: '#0f0f11',
+    layers,
+  }
+}
 
 export function HomePage() {
-  const addMediaLayer = useEditorStore((s) => s.addMediaLayer)
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const [prompt, setPrompt] = useState('')
-  const [storyboard, setStoryboard] = useState(false)
-  const [noBrandKit, setNoBrandKit] = useState(false)
-  const [agentOpen, setAgentOpen] = useState(false)
-  const settings = useAiStore((s) => s.settings)
-  const messages = useAiStore((s) => s.messages)
-  const addMessage = useAiStore((s) => s.addMessage)
-  const setSending = useAiStore((s) => s.setSending)
-  const isSending = useAiStore((s) => s.isSending)
-  const setActiveProvider = useAiStore((s) => s.setActiveProvider)
-  const activeProvider = settings.providers[settings.activeProvider]
+  const launchDraft = useLaunchDraft()
 
-  const handleFiles = async (files: File[]) => {
-    for (const file of files) {
-      const kind = kindOf(file)
-      if (!kind) continue
-      const url = URL.createObjectURL(file)
-      const duration = kind === 'image' ? 5 : await getMediaDuration(url).catch(() => (kind === 'audio' ? 10 : 8))
-      addMediaLayer(kind, url, file.name, duration)
-    }
+  const onTryNow = () => {
+    void launchDraft('AutoEdit – My Footage', makeStylePackDraft(STYLE_PACKS[0]))
   }
 
-  const onSubmit = async () => {
-    const text = prompt.trim()
-    if (!text || isSending) return
-    addMessage({ role: 'user', content: text })
-    setSending(true)
-    try {
-      const history: ChatMessage[] = [...messages, { id: 'tmp', role: 'user', content: text, createdAt: Date.now() }]
-      const { assistantText } = await sendAiMessage(text, settings, history)
-      addMessage({ role: 'assistant', content: assistantText })
-    } catch (e) {
-      addMessage({ role: 'assistant', content: `Erreur : ${e instanceof Error ? e.message : String(e)}` })
-    } finally {
-      setSending(false)
-    }
+  const onOpenPack = (pack: StylePack) => {
+    void launchDraft(pack.name, makeStylePackDraft(pack))
   }
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold text-white">Go make something.</h1>
-      <p className="mt-1 text-sm text-zinc-500">Créez une vidéo à partir de vos médias ou d'une description IA.</p>
-
-      {/* Hero card: 2 columns */}
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        {/* Left: dropzone */}
-        <div className="rounded-2xl border border-[#27272a] bg-[#18181b] p-4">
-          <div className="text-sm font-semibold text-zinc-200">Add your footage</div>
-          <div
-            className="mt-4 flex h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#3a3a4a] bg-[#12121a] text-zinc-400 transition hover:border-brand/50"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <Upload size={20} className="text-brand" />
-            <span className="text-sm font-medium text-zinc-200">Drag &amp; drop files or click to browse</span>
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              const files = Array.from(e.target.files ?? [])
-              if (files.length > 0) void handleFiles(files)
-              e.target.value = ''
-            }}
-          />
-        </div>
-
-        {/* Right: prompt box */}
-        <div className="rounded-2xl border border-[#27272a] bg-[#18181b] p-4">
-          <div className="text-sm font-semibold text-zinc-200">Describe your video or paste a TikTok, Instagram or X link</div>
-          <textarea
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            rows={3}
-            placeholder="Ex: une vidéo de mode pour TikTok"
-            className="mt-3 w-full resize-none rounded-lg border border-[#27272a] bg-[#0f0f11] px-3 py-2 text-sm text-zinc-200 outline-none placeholder:text-zinc-600 focus:border-brand/50"
-          />
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#27272a] bg-[#0f0f11] px-2.5 py-1.5 text-xs text-zinc-300 hover:border-brand/40"
-            >
-              <Plus size={13} /> + Add
-            </button>
-            <button
-              onClick={() => setStoryboard((v) => !v)}
-              className={cn('rounded-full border px-3 py-1 text-xs', storyboard ? 'border-brand bg-brand/10 text-brand' : 'border-[#27272a] text-zinc-400')}
-            >
-              Storyboard
-            </button>
-            <button
-              onClick={() => setNoBrandKit((v) => !v)}
-              className={cn('rounded-full border px-3 py-1 text-xs', noBrandKit ? 'border-brand bg-brand/10 text-brand' : 'border-[#27272a] text-zinc-400')}
-            >
-              No brand kit
-            </button>
-            <div className="relative">
-              <button
-                onClick={() => setAgentOpen((v) => !v)}
-                className="flex items-center gap-1.5 rounded-md border border-[#27272a] bg-[#0f0f11] px-2.5 py-1.5 text-xs text-zinc-300 hover:border-brand/40"
-              >
-                <Sparkles size={12} className="text-brand" />
-                Agent: {activeProvider.label}
-              </button>
-              {agentOpen && (
-                <div className="absolute left-0 z-20 mt-1 w-64 rounded-lg border border-[#27272a] bg-[#18181b] py-1 shadow-xl">
-                  {Object.values(settings.providers).map((p) => (
-                    <button
-                      key={p.id}
-                      onClick={() => {
-                        setActiveProvider(p.id)
-                        setAgentOpen(false)
-                      }}
-                      className={cn(
-                        'block w-full px-3 py-2 text-left text-xs',
-                        settings.activeProvider === p.id ? 'bg-brand/10 text-white' : 'text-zinc-400 hover:bg-surface-raised',
-                      )}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              )}
+    <div className="space-y-8 p-6">
+      {/* AutoEdits Hero Banner */}
+      <section className="rounded-2xl border border-[#27272a] bg-[#141416] p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-400">
+              <Sparkles size={14} /> AutoEdits
             </div>
-            <Mic size={14} className="text-zinc-500" />
-            <button
-              onClick={() => void onSubmit()}
-              disabled={!prompt.trim() || isSending}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-brand-electric to-brand-glow px-3 py-1.5 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-40"
-            >
-              <Send size={13} /> Submit
-            </button>
+            <h1 className="mt-2 text-2xl font-bold text-white">
+              AutoEdits - The best Style Pack, chosen for your footage.
+            </h1>
+            <p className="mt-1 text-sm text-zinc-400">Drop your clips. Pick a vibe. We handle the cuts, captions, and pacing.</p>
           </div>
-        </div>
-      </div>
-
-      {/* Quick actions */}
-      <div className="mt-6 grid gap-3 sm:grid-cols-4">
-        {quickActions.map((action) => (
           <button
-            key={action.label}
-            onClick={() => setPrompt(action.label)}
-            className={cn(
-              'flex items-center justify-center rounded-xl border px-4 py-3 text-sm font-medium transition-colors',
-              action.highlight
-                ? 'border-transparent bg-gradient-to-r from-brand-electric to-brand-glow text-white'
-                : 'border-[#27272a] bg-[#18181b] text-zinc-300 hover:border-brand/40',
-            )}
+            onClick={onTryNow}
+            className="inline-flex items-center gap-2 rounded-full bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-black shadow-[0_0_24px_rgba(52,211,153,0.35)] hover:bg-emerald-300"
           >
-            {action.label}
+            <Play size={15} fill="currentColor" /> Try now
           </button>
-        ))}
-      </div>
+        </div>
 
-      {/* Curated feed carousels */}
-      <div className="mt-8 grid gap-4 lg:grid-cols-2">
-        {carousels.map((carousel) => (
-          <div key={carousel.id} className="rounded-2xl border border-[#27272a] bg-[#18181b] p-4">
-            <div className="text-sm font-semibold text-zinc-200">{carousel.title}</div>
-            <div className="mt-3 flex gap-2 overflow-x-auto">
-              {carousel.items.map((item) => (
-                <div key={item} className="flex w-40 shrink-0 items-center gap-2 rounded-lg border border-[#27272a] bg-[#0f0f11] px-3 py-2 text-xs text-zinc-400">
-                  <Film size={14} className="shrink-0 text-brand" />
-                  <span className="truncate">{item}</span>
-                </div>
-              ))}
-            </div>
+        {/* Equation layout */}
+        <div className="mt-6 grid items-stretch gap-3 lg:grid-cols-[1fr_auto_1fr_auto_1fr]">
+          <EquationCard label="Your footage" src={PEXELS_VIDEOS.creatorTalking} />
+          <EquationOp symbol="+" />
+          <EquationCard label="Style Pack" src={PEXELS_VIDEOS.cinematic} badge="Cinematic Vlog" />
+          <EquationOp symbol="=" />
+          <EquationCard label="AutoEdit result" src={PEXELS_VIDEOS.carCity} badge="High-energy" caption="PURE SPEED" />
+        </div>
+      </section>
+
+      {/* Top Style Packs */}
+      <section>
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h2 className="text-xl font-bold text-white">Top Style Packs</h2>
+            <p className="mt-1 text-sm text-zinc-500">Just pick one and go brrrrr.</p>
           </div>
-        ))}
+          <Link to="/app/motions-lab" className="inline-flex items-center gap-1 text-sm text-zinc-400 hover:text-white">View all <ArrowRight size={14} /></Link>
+        </div>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          {STYLE_PACKS.map((pack) => (
+            <button
+              key={pack.id}
+              onClick={() => onOpenPack(pack)}
+              className="group overflow-hidden rounded-2xl border border-[#27272a] bg-[#18181b] text-left transition hover:border-emerald-400/40 hover:shadow-[0_0_0_1px_rgba(52,211,153,0.2)]"
+            >
+              <div className="relative aspect-[9/12] overflow-hidden bg-[#0f0f11]">
+                <HoverVideo src={pack.src} className="absolute inset-0" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+                <div className="absolute left-3 top-3 rounded-full bg-black/60 px-2 py-1 text-[10px] font-semibold tracking-wide text-white backdrop-blur">
+                  {pack.tag}
+                </div>
+                <div className="absolute inset-x-0 bottom-0 p-3">
+                  <div className="text-center text-sm font-extrabold uppercase tracking-tight" style={{ color: pack.accent }}>
+                    {pack.caption}
+                  </div>
+                </div>
+                <div className="absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-emerald-400 px-4 py-2 text-xs font-semibold text-black">
+                    <Play size={13} fill="currentColor" /> Use this style
+                  </span>
+                </div>
+              </div>
+              <div className="p-3">
+                <div className="text-sm font-semibold text-white">{pack.name}</div>
+                <div className="mt-1 text-xs text-zinc-500">{pack.subtitle}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function EquationCard({
+  label,
+  src,
+  badge,
+  caption,
+}: {
+  label: string
+  src: string
+  badge?: string
+  caption?: string
+}) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-[#2f2f35] bg-[#0f0f11]">
+      <div className="flex items-center justify-between border-b border-[#27272a] px-3 py-2">
+        <span className="text-xs font-medium text-zinc-300">{label}</span>
+        {badge && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-300">{badge}</span>}
+      </div>
+      <div className="relative aspect-video bg-black">
+        <HoverVideo src={src} className="absolute inset-0" />
+        {caption && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-lg font-black tracking-tight text-yellow-300 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+            {caption}
+          </div>
+        )}
       </div>
     </div>
+  )
+}
+
+function EquationOp({ symbol }: { symbol: string }) {
+  return (
+    <div className="flex items-center justify-center px-1 text-3xl font-light text-zinc-500">{symbol}</div>
   )
 }

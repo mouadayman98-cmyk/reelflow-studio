@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
-import { Search, Plus, Home, Palette, Compass, Send, ChevronDown, ChevronRight, FolderOpen, LogOut, Sparkles, Clapperboard, Wand2, Copy, Users } from 'lucide-react'
+import { Search, Plus, Home, Palette, Compass, Send, ChevronDown, ChevronRight, FolderOpen, LogOut, Sparkles, Clapperboard, Copy, Users, Settings, User as UserIcon } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { useEditorStore } from '@/store/useEditorStore'
 import { createProject } from '@/adapters/supabase'
 import { useProjectStore } from '@/store/useProjectStore'
+import { SettingsModal } from '@/components/settings/SettingsModal'
+import { useSettingsStore, accentToHex } from '@/store/useSettingsStore'
 
 const navItems = [
   { to: '/app/home', label: 'Home', icon: Home },
@@ -21,6 +23,24 @@ const topTabs = [
   { to: '/app/community', label: 'Community', icon: Users, tone: 'text-zinc-300 bg-zinc-500/10 border-zinc-500/20' },
 ]
 
+function useApplyAppearance() {
+  const theme = useSettingsStore((s) => s.theme)
+  const accent = useSettingsStore((s) => s.accent)
+  const fontScale = useSettingsStore((s) => s.uiFontScale)
+  useEffect(() => {
+    const root = document.documentElement
+    const accentHex = accentToHex(accent)
+    root.style.setProperty('--rf-accent', accentHex)
+    root.style.setProperty('--brand', accentHex)
+    root.style.fontSize = `${(16 * fontScale) / 100}px`
+    const bg = theme === 'pitch-black' ? '#050507' : theme === 'midnight-violet' ? '#0e0c15' : '#0f0f11'
+    const panel = theme === 'pitch-black' ? '#0a0a0c' : theme === 'midnight-violet' ? '#14111f' : '#18181b'
+    root.style.setProperty('--rf-bg', bg)
+    root.style.setProperty('--rf-panel', panel)
+    document.body.style.backgroundColor = bg
+  }, [theme, accent, fontScale])
+}
+
 export function AppShell() {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
@@ -28,9 +48,21 @@ export function AppShell() {
   const [projectsOpen, setProjectsOpen] = useState(true)
   const [creating, setCreating] = useState(false)
   const [query, setQuery] = useState('')
+  const [profileOpen, setProfileOpen] = useState(false)
+  const profileRef = useRef<HTMLDivElement>(null)
   const composition = useEditorStore((s) => s.composition)
   const resetProject = useEditorStore((s) => s.resetProject)
   const setContext = useProjectStore((s) => s.setContext)
+  const openSettings = useSettingsStore((s) => s.openSettings)
+  useApplyAppearance()
+
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (!profileRef.current?.contains(e.target as Node)) setProfileOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    return () => document.removeEventListener('mousedown', onDown)
+  }, [])
 
   const handleNewVideo = async () => {
     if (!user) { navigate('/login'); return }
@@ -44,15 +76,18 @@ export function AppShell() {
       navigate(`/app/studio/${project.id}`)
     } catch (e) {
       console.error(e)
-      // fallback local
       navigate('/app/studio/local')
     } finally {
       setCreating(false)
     }
   }
 
+  const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'ReelFlow User'
+  const email = user?.email || 'not signed in'
+  const initial = (displayName[0] || 'R').toUpperCase()
+
   return (
-    <div className="flex h-full bg-[#0f0f11] text-zinc-100">
+    <div className="flex h-full bg-[var(--rf-bg,#0f0f11)] text-zinc-100">
       {/* Sidebar */}
       <aside className="flex w-[252px] min-w-[252px] flex-col border-r border-[#27272a] bg-[#121214]">
         <div className="px-4 py-4">
@@ -104,28 +139,55 @@ export function AppShell() {
           )}
         </div>
 
-        <div className="mt-auto border-t border-[#27272a] p-3">
-          <div className="flex items-center gap-3 rounded-xl border border-[#27272a] bg-[#18181b] px-3 py-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-xs font-bold text-white">
-              {(user?.email?.[0] || 'R').toUpperCase()}
+        <div className="relative mt-auto border-t border-[#27272a] p-3" ref={profileRef}>
+          {profileOpen && (
+            <div className="absolute bottom-[76px] left-3 right-3 z-50 overflow-hidden rounded-2xl border border-[#2a2438] bg-[#14111f] shadow-2xl">
+              <div className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-600 text-sm font-bold text-white">{initial}</div>
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold text-white">{displayName}</div>
+                    <div className="text-xs text-zinc-400">Free plan</div>
+                    <div className="truncate text-[11px] text-zinc-500">{email}</div>
+                  </div>
+                </div>
+              </div>
+              <div className="border-t border-[#2a2438] px-2 py-2">
+                <div className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Workspaces</div>
+                <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-[#1d1830]">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                  <span className="flex-1 text-left">Personal</span>
+                  <span className="text-[10px] text-zinc-500">Active</span>
+                </button>
+              </div>
+              <div className="border-t border-[#2a2438] p-2">
+                <button onClick={() => { setProfileOpen(false); openSettings('general') }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-[#1d1830] hover:text-white">
+                  <Settings size={15} /> Settings
+                </button>
+                <button onClick={() => { setProfileOpen(false); void signOut() }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-[#1d1830] hover:text-white">
+                  <LogOut size={15} /> Log out
+                </button>
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium text-zinc-200">{user?.email?.split('@')[0] || 'ReelFlow User'}</div>
+          )}
+
+          <button onClick={() => setProfileOpen((v) => !v)} className="flex w-full items-center gap-3 rounded-xl border border-[#27272a] bg-[#18181b] px-3 py-2.5 hover:border-[#3a305a]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-600 text-xs font-bold text-white">
+              {initial}
+            </div>
+            <div className="min-w-0 flex-1 text-left">
+              <div className="truncate text-sm font-medium text-zinc-200">{displayName}</div>
               <div className="text-[11px] text-zinc-500">Personal / Free</div>
             </div>
-            {user && (
-              <button onClick={() => void signOut()} className="rounded-md p-1.5 text-zinc-500 hover:bg-[#27272a] hover:text-zinc-200" title="Sign out">
-                <LogOut size={14} />
-              </button>
-            )}
-          </div>
+            <ChevronRight size={14} className={cn('text-zinc-500 transition', profileOpen && 'rotate-90')} />
+          </button>
         </div>
       </aside>
 
       {/* Main */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top tabs */}
-        <header className="flex h-14 items-center justify-center border-b border-[#27272a] bg-[#0f0f11] px-4">
+        <header className="flex h-14 items-center justify-center border-b border-[#27272a] bg-[var(--rf-bg,#0f0f11)] px-4">
           <div className="flex items-center gap-2">
             {topTabs.map((tab) => {
               const Icon = tab.icon
@@ -141,10 +203,12 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="min-h-0 flex-1 overflow-auto bg-[#0f0f11]">
+        <main className="min-h-0 flex-1 overflow-auto bg-[var(--rf-bg,#0f0f11)]">
           <Outlet />
         </main>
       </div>
+
+      <SettingsModal />
     </div>
   )
 }
