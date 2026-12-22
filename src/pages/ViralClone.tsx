@@ -157,6 +157,39 @@ export function ViralClonePage() {
         </div>
       </section>
 
+      {/* THE HALO EFFECT comparator */}
+      <section className="rounded-2xl border border-[#27272a] bg-[#141416] p-5">
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <div>
+            <div className="text-sm font-semibold text-white">THE HALO EFFECT — Reference vs ReelFlow</div>
+            <div className="mt-1 text-xs text-zinc-500">Compare the original viral structure with a ReelFlow-generated composition.</div>
+          </div>
+          <button onClick={() => void launchDraft('Clone – THE HALO EFFECT', makeCloneDraft(VIRAL_REFS[0]))} className="rounded-full bg-emerald-400 px-4 py-2 text-xs font-semibold text-black hover:bg-emerald-300">Clone this Style</button>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="overflow-hidden rounded-xl border border-[#2f2f35] bg-[#0f0f11]">
+            <div className="flex items-center justify-between border-b border-[#27272a] px-3 py-2">
+              <span className="text-xs font-medium text-zinc-300">Original Reference</span>
+              <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] text-rose-300">Viral</span>
+            </div>
+            <div className="relative aspect-video">
+              <HoverVideo src={PEXELS_VIDEOS.neon} className="absolute inset-0" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-lg font-black tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">THE HALO EFFECT</div>
+            </div>
+          </div>
+          <div className="overflow-hidden rounded-xl border border-violet-500/30 bg-[#0f0f11]">
+            <div className="flex items-center justify-between border-b border-[#27272a] px-3 py-2">
+              <span className="text-xs font-medium text-zinc-300">ReelFlow Generated Composition</span>
+              <span className="rounded-full bg-violet-500/15 px-2 py-0.5 text-[10px] text-violet-300">AutoEdit</span>
+            </div>
+            <div className="relative aspect-video">
+              <HoverVideo src={PEXELS_VIDEOS.creatorTalking} className="absolute inset-0" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-lg font-black tracking-tight text-emerald-300 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">CLONED STYLE</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Filters */}
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (

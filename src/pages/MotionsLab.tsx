@@ -1,7 +1,7 @@
 import { Play } from 'lucide-react'
 import { registryItems } from '@/registry/items'
 import { useLaunchRegistryItem } from '@/lib/registryLaunch'
-import { HoverVideo } from '@/components/ui/HoverVideo'
+import { RichPreview } from '@/components/ui/RichPreview'
 import { pickVideo } from '@/lib/mediaAssets'
 
 const filters = ['On camera', 'Aspect ratio', 'Video type', 'Industry', 'More filters']
@@ -31,7 +31,7 @@ export function MotionsLabPage() {
       <div className="flex items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white">Pick a reference</h1>
-          <p className="mt-1 text-sm text-zinc-500">Real HyperFrames motion references — hover to preview, click to open in the editor.</p>
+          <p className="mt-1 text-sm text-zinc-500">Real HyperFrames motion references — live animated previews. Click to open in the editor.</p>
         </div>
         <div className="text-xs text-zinc-500">{registryItems.length} references</div>
       </div>
@@ -52,10 +52,10 @@ export function MotionsLabPage() {
           <button
             key={item.name}
             onClick={() => void launch(item)}
-            className="group overflow-hidden rounded-2xl border border-[#27272a] bg-[#18181b] text-left transition hover:border-violet-400/40"
+            className="group overflow-hidden rounded-2xl border border-[#27272a] bg-[#18181b] text-left transition hover:-translate-y-0.5 hover:border-violet-400/60 hover:shadow-[0_0_0_1px_rgba(139,92,246,0.35),0_16px_40px_rgba(0,0,0,0.45)]"
           >
-            <div className="relative aspect-[4/5] overflow-hidden bg-[#0f0f11]">
-              <HoverVideo src={pickVideo(index)} className="absolute inset-0" />
+            <div className="relative aspect-[4/5] overflow-hidden bg-[#0a0a12]">
+              <RichPreview name={item.name} title={item.title} tags={item.tags} index={index} videoSrc={pickVideo(index)} className="absolute inset-0" />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
               <div className="absolute left-3 top-3 flex items-center gap-2">
                 <span className="rounded-full bg-black/60 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur">{formatViews(index)}</span>
@@ -66,7 +66,7 @@ export function MotionsLabPage() {
                 <div className="mt-0.5 text-[11px] text-zinc-300">@{item.name.slice(0, 18)}</div>
               </div>
               <div className="absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100">
-                <span className="inline-flex items-center gap-2 rounded-full bg-emerald-400 px-4 py-2 text-xs font-semibold text-black shadow-[0_0_24px_rgba(52,211,153,0.45)]">
+                <span className="inline-flex items-center gap-2 rounded-full bg-violet-600 px-4 py-2 text-xs font-semibold text-white shadow-[0_0_24px_rgba(139,92,246,0.55)]">
                   <Play size={13} fill="currentColor" /> Use this motion
                 </span>
               </div>

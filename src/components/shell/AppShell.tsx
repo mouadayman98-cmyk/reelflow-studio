@@ -82,9 +82,9 @@ export function AppShell() {
     }
   }
 
-  const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'ReelFlow User'
-  const email = user?.email || 'not signed in'
-  const initial = (displayName[0] || 'R').toUpperCase()
+  const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Ayman Mouad'
+  const email = user?.email || 'mouadayman98@gmail.com'
+  const initial = (displayName[0] || 'A').toUpperCase()
 
   return (
     <div className="flex h-full bg-[var(--rf-bg,#0f0f11)] text-zinc-100">
@@ -141,45 +141,65 @@ export function AppShell() {
 
         <div className="relative mt-auto border-t border-[#27272a] p-3" ref={profileRef}>
           {profileOpen && (
-            <div className="absolute bottom-[76px] left-3 right-3 z-50 overflow-hidden rounded-2xl border border-[#2a2438] bg-[#14111f] shadow-2xl">
-              <div className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-600 text-sm font-bold text-white">{initial}</div>
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold text-white">{displayName}</div>
-                    <div className="text-xs text-zinc-400">Free plan</div>
-                    <div className="truncate text-[11px] text-zinc-500">{email}</div>
-                  </div>
+            <div className="absolute bottom-16 left-3 w-72 bg-[#18161f] border border-[#2d293d] rounded-2xl shadow-2xl p-3 z-50 text-white animate-in fade-in zoom-in-95">
+              <div className="flex items-center gap-3 p-2">
+                <div className="w-10 h-10 bg-[#10b981] text-black font-bold flex items-center justify-center rounded-full text-base">
+                  {(displayName[0] || 'A').toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="font-semibold text-sm text-zinc-100 truncate">{displayName}</div>
+                  <div className="text-xs text-zinc-400 font-normal">Free plan</div>
+                  <div className="text-xs text-zinc-400 truncate max-w-[170px]">{email}</div>
                 </div>
               </div>
-              <div className="border-t border-[#2a2438] px-2 py-2">
-                <div className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Workspaces</div>
-                <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-[#1d1830]">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                  <span className="flex-1 text-left">Personal</span>
-                  <span className="text-[10px] text-zinc-500">Active</span>
-                </button>
-              </div>
-              <div className="border-t border-[#2a2438] p-2">
-                <button onClick={() => { setProfileOpen(false); openSettings('general') }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-[#1d1830] hover:text-white">
-                  <Settings size={15} /> Settings
-                </button>
-                <button onClick={() => { setProfileOpen(false); void signOut() }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-[#1d1830] hover:text-white">
-                  <LogOut size={15} /> Log out
-                </button>
-              </div>
+
+              <div className="border-b border-[#2d293d] my-2" />
+
+              <div className="text-xs font-semibold text-zinc-400 px-2 py-1">Workspaces</div>
+              <button className="w-full flex items-center justify-between p-2 rounded-xl hover:bg-[#232032] transition">
+                <div className="flex items-center">
+                  <div className="w-7 h-7 bg-[#10b981] text-black font-bold rounded-lg flex items-center justify-center text-xs">
+                    {(displayName[0] || 'A').toUpperCase()}
+                  </div>
+                  <span className="text-sm text-zinc-200 ml-2.5 font-medium">Personal</span>
+                </div>
+                <span className="w-2 h-2 rounded-full bg-[#10b981]" />
+              </button>
+
+              <div className="border-b border-[#2d293d] my-2" />
+
+              <button
+                onClick={() => { setProfileOpen(false); openSettings('general') }}
+                className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-[#232032] transition text-sm text-zinc-200"
+              >
+                <Settings className="w-4 h-4" />
+                <span>Settings</span>
+              </button>
+
+              <div className="border-b border-[#2d293d] my-2" />
+
+              <button
+                onClick={() => { setProfileOpen(false); void signOut() }}
+                className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-rose-500/10 hover:text-rose-400 transition text-sm text-zinc-300"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Log out</span>
+              </button>
             </div>
           )}
 
-          <button onClick={() => setProfileOpen((v) => !v)} className="flex w-full items-center gap-3 rounded-xl border border-[#27272a] bg-[#18181b] px-3 py-2.5 hover:border-[#3a305a]">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-600 text-xs font-bold text-white">
-              {initial}
+          <button
+            onClick={() => setProfileOpen((v) => !v)}
+            className="w-full flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-[#18181b] transition"
+          >
+            <div className="w-9 h-9 bg-[#10b981] text-black font-semibold text-sm flex items-center justify-center rounded-full">
+              {(displayName[0] || 'A').toUpperCase()}
             </div>
             <div className="min-w-0 flex-1 text-left">
-              <div className="truncate text-sm font-medium text-zinc-200">{displayName}</div>
-              <div className="text-[11px] text-zinc-500">Personal / Free</div>
+              <div className="truncate text-sm font-medium text-white">{displayName}</div>
+              <div className="text-xs text-zinc-400">Personal</div>
             </div>
-            <ChevronRight size={14} className={cn('text-zinc-500 transition', profileOpen && 'rotate-90')} />
+            <ChevronDown className={cn('text-zinc-400 w-4 h-4 transition-transform', profileOpen && 'rotate-180')} />
           </button>
         </div>
       </aside>

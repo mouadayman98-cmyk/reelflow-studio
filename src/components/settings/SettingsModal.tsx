@@ -77,14 +77,19 @@ export function SettingsModal() {
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-6">
-      <div className="flex h-[min(760px,90vh)] w-[min(1120px,96vw)] overflow-hidden rounded-2xl border border-[#2a2438] bg-[#14111f] text-zinc-100 shadow-2xl">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
+      <div className="flex h-[82vh] w-[90vw] max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#262235] bg-[#121018] text-zinc-100 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#221e30] px-5 py-3">
+          <h2 className="text-base font-semibold text-white">Settings</h2>
+          <button onClick={close} className="rounded-md p-1.5 text-zinc-400 hover:bg-[#232032] hover:text-white"><X size={18} /></button>
+        </div>
+        <div className="flex min-h-0 flex-1">
         {/* Sidebar */}
-        <aside className="flex w-[260px] min-w-[260px] flex-col border-r border-[#2a2438] bg-[#100d18]">
-          <div className="p-4">
+        <aside className="flex w-60 min-w-60 flex-col border-r border-[#221e30] bg-[#121018]">
+          <div className="p-3">
             <div className="relative">
               <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="w-full rounded-lg border border-[#2a2438] bg-[#181425] py-2 pl-9 pr-3 text-sm text-zinc-200 outline-none placeholder:text-zinc-500 focus:border-violet-500/40" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="w-full rounded-lg border border-[#2b263b] bg-[#1a1724] py-1.5 pl-9 pr-3 text-xs text-white outline-none placeholder:text-zinc-500 focus:border-violet-500/40" />
             </div>
           </div>
           <div className="flex-1 overflow-auto px-2 pb-4">
@@ -111,11 +116,7 @@ export function SettingsModal() {
 
         {/* Content */}
         <section className="flex min-w-0 flex-1 flex-col">
-          <div className="flex items-center justify-between border-b border-[#2a2438] px-6 py-4">
-            <h2 className="text-xl font-semibold text-white">Settings</h2>
-            <button onClick={close} className="rounded-md p-2 text-zinc-400 hover:bg-[#221c35] hover:text-white"><X size={18} /></button>
-          </div>
-          <div className="flex-1 overflow-auto px-8 py-6">
+          <div className="flex-1 overflow-auto p-6">
             {tab === 'general' && <GeneralPanel />}
             {tab === 'appearance' && <AppearancePanel />}
             {tab === 'shortcuts' && <ShortcutsPanel />}
@@ -131,6 +132,7 @@ export function SettingsModal() {
             {tab === 'usage' && <UsagePanel />}
           </div>
         </section>
+        </div>
       </div>
     </div>
   )
@@ -159,9 +161,9 @@ function Row({ label, sub, children }: { label: string; sub?: string; children: 
 
 function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button onClick={() => onChange(!value)} className={cn('flex h-8 w-[120px] overflow-hidden rounded-lg border text-sm font-medium', value ? 'border-[#3a305a]' : 'border-[#2a2438]')}>
-      <span className={cn('flex flex-1 items-center justify-center', value ? 'bg-violet-600 text-white' : 'bg-transparent text-zinc-500')}>On</span>
-      <span className={cn('flex flex-1 items-center justify-center', !value ? 'bg-[#2a2438] text-zinc-200' : 'bg-transparent text-zinc-500')}>Off</span>
+    <button onClick={() => onChange(!value)} className="flex h-8 w-[120px] overflow-hidden rounded-lg border border-[#3a3448] bg-[#1a1724] text-sm font-medium">
+      <span className={cn('flex flex-1 items-center justify-center transition-colors', value ? 'bg-[#f3f3f5] text-[#121018]' : 'text-zinc-500 hover:text-zinc-300')}>On</span>
+      <span className={cn('flex flex-1 items-center justify-center transition-colors', !value ? 'bg-[#2a2635] text-zinc-200' : 'text-zinc-500 hover:text-zinc-300')}>Off</span>
     </button>
   )
 }
@@ -172,34 +174,33 @@ function GeneralPanel() {
   return (
     <div>
       <SectionTitle title="General" />
-      <Row label="Skip distance" sub="How far Shift+Arrow jumps on the timeline.">
+      <Row label="Skip distance" sub="How far the Shift+arrow keys jump.">
         <div className="flex items-center gap-4">
-          <input type="range" min={1} max={30} value={s.skipDistance} onChange={(e) => set('skipDistance', Number(e.target.value))} className="w-40 accent-violet-500" />
+          <input type="range" min={1} max={30} value={s.skipDistance} onChange={(e) => set('skipDistance', Number(e.target.value))} className="w-40 accent-[#10b981]" />
           <span className="w-10 text-right text-sm text-zinc-300">{s.skipDistance} s</span>
         </div>
       </Row>
-      <Row label="Sounds" sub="Play UI feedback sounds.">
+      <Row label="Sounds">
         <Toggle value={s.sounds} onChange={(v) => set('sounds', v)} />
       </Row>
       <Row label="Transcribe speech" sub="Free. Transcribes the video and audio you add, with speakers.">
         <label className="flex items-center gap-2 text-sm text-zinc-300">
-          <input type="checkbox" checked={s.transcribeSpeech} onChange={(e) => set('transcribeSpeech', e.target.checked)} className="h-4 w-4 accent-violet-500" />
-          Enable
+          <input type="checkbox" checked={s.transcribeSpeech} onChange={(e) => set('transcribeSpeech', e.target.checked)} className="h-4 w-4 rounded accent-[#10b981]" />
         </label>
       </Row>
-      <Row label="Share screen recordings" sub="Let ReelFlow capture screen recordings for editing workflows.">
+      <Row label="Share screen recordings" sub="Recordings of the app's window, with what you type, your name, your email and your video's preview hidden, and the words of errors the agent's tools hit, with paths and keys removed. Off unless you turn it on. Sent only while HyperFrames telemetry is on.">
         <Toggle value={s.shareScreenRecordings} onChange={(v) => set('shareScreenRecordings', v)} />
       </Row>
-      <Row label="ReelFlow telemetry" sub="Share anonymous usage diagnostics to help improve ReelFlow.">
+      <Row label="ReelFlow telemetry" sub="Turning this off stops usage events, error reports and screen recordings. The app still asks which features are on (feature flags). That check sends your account email and plan, the app version, your operating system and an id for this install, but nothing about what you do in the app.">
         <Toggle value={s.telemetry} onChange={(v) => set('telemetry', v)} />
       </Row>
-      <Row label="Agent traces" sub="Store local agent run traces for debugging and replay.">
+      <Row label="Agent traces" sub="Allow eligible agent runs to be recorded: prompts, replies and tool results, with file paths and keys removed, and no images. Off by default. Sent only while telemetry is on.">
         <Toggle value={s.agentTraces} onChange={(v) => set('agentTraces', v)} />
       </Row>
       <div className="mt-8 rounded-xl border border-[#2a2438] bg-[#181425] p-5">
         <div className="text-sm font-medium text-zinc-200">Open-source software</div>
         <p className="mt-2 text-sm leading-relaxed text-zinc-500">
-          ReelFlow is powered by HyperFrames engine under Apache 2.0. It includes FFmpeg, WebCodecs, and WebGL shader transitions.
+          ReelFlow is open source under Apache 2.0. It includes FFmpeg, under the GNU GPL, and downloads AI models under their own licenses. It includes ReelFlow Driver, based on Cua Driver (MIT).
         </p>
         <div className="mt-3 flex flex-wrap gap-4 text-sm">
           <a className="text-violet-400 hover:underline" href="https://github.com/heygen-com/hyperframes" target="_blank" rel="noreferrer">Source on GitHub</a>
